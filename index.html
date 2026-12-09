@@ -1,296 +1,97 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="kk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Eco-AI | Smart Waste Detection</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
-
+<meta name="theme-color" content="#0b6b52">
+<title>Almaty Eco-AI — Экологиялық көмекші</title>
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #101b18;
-  color: white;
-  text-align: center;
-}
-
-header {
-  padding: 25px;
-  background: #172b22;
-  border-bottom: 1px solid #31523e;
-}
-
-h1 { color: #52df8b; margin: 0; }
-header p { color: #b5c9bb; }
-
-main {
-  max-width: 700px;
-  margin: 35px auto;
-  padding: 20px;
-}
-
-.panel {
-  background: #1b2b24;
-  padding: 25px;
-  border-radius: 18px;
-  margin-bottom: 20px;
-}
-
-button, .upload {
-  display: inline-block;
-  background: #32c875;
-  color: #092016;
-  border: none;
-  padding: 13px 22px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 7px;
-}
-
-button:hover, .upload:hover { background: #65e69b; }
-
-#webcam-container canvas {
-  max-width: 100%;
-  border-radius: 12px;
-  margin-top: 15px;
-}
-
-#uploaded-image {
-  max-width: 100%;
-  max-height: 300px;
-  border-radius: 12px;
-  margin-top: 15px;
-  display: none;
-}
-
-#status { color: #9be8b8; }
-
-.result {
-  text-align: left;
-  margin: 15px 0;
-}
-
-.bar {
-  height: 12px;
-  background: #35473d;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-top: 7px;
-}
-
-.fill {
-  height: 100%;
-  background: #40d887;
-  width: 0%;
-  transition: width .3s;
-}
-
-#prediction {
-  color: #52df8b;
-  font-size: 27px;
-  font-weight: bold;
-}
-
-footer {
-  padding: 25px;
-  color: #9aafa2;
-}
+:root{--green:#13795b;--mint:#e8f7f0;--teal:#168f91;--ink:#17352e;--muted:#688078;--line:#dcebe4;--white:#fff;--bg:#f5faf7;--yellow:#f4c95d;--red:#df6b61}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(115deg,#0b6049,#159b7a);color:white;padding:22px max(5vw,20px) 58px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1200px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:21px}.logo{width:42px;height:42px;border-radius:14px;background:#ffffff24;display:grid;place-items:center;font-size:24px}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav a{color:#eafff6;text-decoration:none;padding:9px 13px;border-radius:20px;font-size:13px}nav a:hover{background:#ffffff24}
+.hero{max-width:1200px;margin:44px auto 0;display:grid;grid-template-columns:1.3fr .7fr;align-items:center;gap:35px}
+.eyebrow{font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:#b9f2d8;font-weight:700}
+h1{font-size:clamp(34px,5vw,58px);line-height:1.04;margin:13px 0 16px;letter-spacing:-1.8px}.hero p{color:#d6f5e8;max-width:650px;line-height:1.7;margin:0}
+.hero-art{min-height:210px;border:1px solid #ffffff35;background:#ffffff13;border-radius:28px;display:grid;place-items:center;font-size:100px;position:relative;overflow:hidden}
+.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid #ffffff38;border-radius:50%;width:230px;height:230px}.hero-art:after{width:310px;height:310px}
+main{max-width:1200px;margin:-25px auto 60px;padding:0 20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.stat,.panel,.module{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 24px #174a3510}
+.stat{padding:18px}.stat small{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin:8px 0 3px}.stat span{font-size:12px;color:var(--green)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:38px 0 16px}.section-head h2{font-size:25px;margin:0}.section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.module{padding:22px;min-width:0}.module-title{display:flex;align-items:center;gap:12px;margin-bottom:16px}.icon{width:44px;height:44px;background:var(--mint);border-radius:14px;display:grid;place-items:center;font-size:23px}.module h3{margin:0;font-size:18px}.module-title p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.aqi{display:flex;align-items:center;gap:20px;padding:17px;background:#f2faf5;border-radius:16px}.aqi-number{font-size:48px;font-weight:800;color:#d18b20;line-height:1}.aqi small{color:var(--muted)}.bar{height:9px;background:#e4eee8;border-radius:20px;margin:15px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:42%;background:linear-gradient(90deg,#66bb6a,#f2c14e);border-radius:20px}
+select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:11px;padding:11px;background:white;color:var(--ink);max-width:100%}button{border:0;border-radius:12px;background:var(--green);color:white;padding:11px 16px;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button.secondary{background:#e8f5ef;color:var(--green)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.tip{padding:12px 14px;border-left:3px solid var(--yellow);background:#fff9e9;border-radius:8px;font-size:13px;line-height:1.5;margin-top:14px}
+.upload{border:2px dashed #b7d9ca;border-radius:15px;padding:20px;text-align:center;background:#f7fcf9}.upload input{width:100%;margin-top:10px}.preview{max-width:100%;max-height:180px;border-radius:12px;margin-top:12px;display:none}
+.result{display:none;margin-top:13px;padding:14px;background:#eff9f3;border-radius:13px;font-size:14px}.result strong{color:var(--green)}
+.bins{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:15px}.bin{text-align:center;padding:12px 5px;border-radius:12px;background:#f3f8f5;font-size:12px}.bin b{display:block;font-size:24px;margin-bottom:6px}
+.chat{height:235px;overflow:auto;background:#f6faf8;border-radius:15px;padding:13px;display:flex;flex-direction:column;gap:10px}.bubble{max-width:88%;padding:11px 13px;border-radius:14px;font-size:13px;line-height:1.5}.bot{background:#e5f4eb;align-self:flex-start}.user{background:#d9efeb;align-self:flex-end}.chatform{display:flex;gap:8px;margin-top:10px}.chatform input{flex:1;min-width:0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}.feature{background:#f5faf7;border-radius:13px;padding:14px;font-size:13px}.feature b{display:block;margin-bottom:5px}
+footer{background:#103e32;color:#d5eee4;padding:28px 20px;text-align:center;font-size:12px}footer b{color:white}
+.note{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5}
+@media(max-width:760px){.hero{grid-template-columns:1fr;margin-top:30px}.hero-art{min-height:145px;font-size:70px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.bins{grid-template-columns:repeat(3,1fr)}nav{display:none}.section-head{align-items:start;flex-direction:column}}
 </style>
 </head>
-
 <body>
-
 <header>
-  <h1>🌱 Eco-AI</h1>
-  <p>Smart Waste Classification System</p>
+ <div class="top">
+  <div class="brand"><div class="logo">🌿</div> Almaty <span style="color:#b9f2d8">Eco-AI</span></div>
+  <nav><a href="#air">Ауа сапасы</a><a href="#waste">Қоқысты сұрыптау</a><a href="#advisor">Эко-кеңесші</a><a href="#about">Жоба туралы</a></nav>
+ </div>
+ <div class="hero">
+  <div><div class="eyebrow">Ақылды қала • Таза болашақ</div><h1>Алматыны бірге<br>таза етейік.</h1><p>Ауа сапасын бақылауға, қалдықтарды сұрыптауға және күнделікті экологиялық әдеттерді қалыптастыруға арналған бірыңғай цифрлық көмекші.</p></div>
+  <div class="hero-art" aria-label="Жасыл қала иллюстрациясы">🏙️🌳</div>
+ </div>
 </header>
-
 <main>
-
-  <div class="panel">
-    <h2>♻️ Распознавание отходов</h2>
-    <p>Выбери способ распознавания мусора</p>
-
-    <button onclick="startCamera()">📷 Включить камеру</button>
-    <button onclick="stopCamera()">Остановить камеру</button>
-
-    <br>
-
-    <label class="upload">
-      📁 Загрузить фотографию
-      <input type="file" accept="image/*" id="file-input"
-      hidden onchange="uploadImage(event)">
-    </label>
-
-    <div id="webcam-container"></div>
-    <img id="uploaded-image">
-
-    <p id="status">Загрузка модели...</p>
-  </div>
-
-  <div class="panel">
-    <h2>Результат анализа</h2>
-    <p id="prediction">Ожидание изображения</p>
-    <div id="results"></div>
-  </div>
-
+ <div class="stats">
+  <div class="stat"><small>Жоба бағыты</small><strong>04</strong><span>негізгі модуль</span></div>
+  <div class="stat"><small>Тілдер</small><strong>ҚАЗ / РУС</strong><span>екі тілде кеңес</span></div>
+  <div class="stat"><small>Негізгі мақсат</small><strong>Eco City</strong><span>таза әрі қауіпсіз орта</span></div>
+  <div class="stat"><small>Платформа</small><strong>Web AI</strong><span>бір интерфейс</span></div>
+ </div>
+ <div class="section-head"><div><h2>Экологиялық басқару панелі</h2><p>Жобаның негізгі мүмкіндіктерімен танысыңыз</p></div><span class="eyebrow" style="color:var(--green)">ALMATY • ECO SYSTEM</span></div>
+ <div class="grid">
+  <section class="module" id="air">
+   <div class="module-title"><div class="icon">🌫️</div><div><h3>1. Ауа сапасын бақылау</h3><p>PM2.5 / PM10 және ауа райы</p></div></div>
+   <div class="aqi"><div class="aqi-number" id="aqi">42</div><div><b id="aqiText">Қанағаттанарлық</b><br><small>Демо индексі · нақты уақыт дерегі емес</small></div></div>
+   <div class="bar"><span id="aqiBar"></span></div>
+   <div class="row"><label for="district">Ауданды таңдаңыз:</label><select id="district"><option>Бостандық</option><option>Алмалы</option><option>Медеу</option><option>Әуезов</option><option>Наурызбай</option><option>Түрксіб</option><option>Жетісу</option><option>Алатау</option></select><button onclick="updateAir()">Болжау</button></div>
+   <div class="tip" id="airTip">Ауа сапасы орташа деңгейде. Сезімтал адамдарға ұзақ уақыт қарқынды жаттығуды шектеу ұсынылады.</div>
+   <div class="note">Ескерту: көрсеткіштер интерфейсті көрсетуге арналған үлгілік деректер. Нақты болжам үшін экологиялық сенсорлар мен метеодеректер API қажет.</div>
+  </section>
+  <section class="module" id="waste">
+   <div class="module-title"><div class="icon">♻️</div><div><h3>2. Қоқысты сұрыптау</h3><p>Фото жүктеп, қалдық түрін анықтаңыз</p></div></div>
+   <div class="upload"><b>📷 Қалдықтың суретін таңдаңыз</b><input type="file" id="photo" accept="image/*"><img id="preview" class="preview" alt="Жүктелген сурет"><div class="row" style="justify-content:center;margin-top:12px"><button onclick="classify()">Суретті талдау</button><button class="secondary" onclick="resetPhoto()">Тазалау</button></div></div>
+   <div class="result" id="wasteResult"></div>
+   <div class="bins"><div class="bin"><b>🟦</b>Қағаз</div><div class="bin"><b>🟨</b>Пластик</div><div class="bin"><b>🟩</b>Шыны</div><div class="bin"><b>⬜</b>Металл</div><div class="bin"><b>🟫</b>Органика</div></div>
+   <div class="note">Бұл — демонстрациялық жіктеу. Нақты Computer Vision моделі қосылмаған; сурет бойынша автоматты тану үшін оқытылған ML-модель қажет.</div>
+  </section>
+  <section class="module" id="advisor">
+   <div class="module-title"><div class="icon">🤖</div><div><h3>3. Ақылды Эко-кеңесші</h3><p>Қазақ тіліндегі экологиялық көмекші</p></div></div>
+   <div class="chat" id="chat"><div class="bubble bot">Сәлем! Мен Almaty Eco-AI кеңесшісімін. Қоқысты сұрыптау, суды үнемдеу немесе экологиялық әдеттер туралы сұраңыз. 🌱</div></div>
+   <form class="chatform" onsubmit="sendMessage(event)"><input id="question" placeholder="Сұрағыңызды жазыңыз..." autocomplete="off"><button>Жіберу</button></form>
+   <div class="features"><div class="feature"><b>💧 Суды үнемдеу</b>Кранды босқа ашық қалдырмаңыз.</div><div class="feature"><b>🛍️ Қайта пайдалану</b>Көп рет қолданылатын сөмке таңдаңыз.</div><div class="feature"><b>🚶 Таза көлік</b>Қысқа жолға жаяу жүріңіз.</div></div>
+  </section>
+  <section class="module" id="about">
+   <div class="module-title"><div class="icon">🌍</div><div><h3>4. Бірыңғай интерфейс</h3><p>Барлық экологиялық құрал бір жерде</p></div></div>
+   <p style="line-height:1.7;color:var(--muted);font-size:14px">Almaty Eco-AI — Алматы қаласының экологиялық жағдайын жақсартуға арналған цифрлық жоба. Ол деректерді талдау, компьютерлік көру және табиғи тілді өңдеу технологияларын бір платформаға біріктіруді көздейді.</p>
+   <div class="features"><div class="feature"><b>📊 Деректерді талдау</b>Экологиялық көрсеткіштерді бақылау.</div><div class="feature"><b>🧠 Жасанды интеллект</b>Болжау және ұсыныстар беру.</div><div class="feature"><b>📱 Қолжетімділік</b>Телефон мен компьютерге бейімделген.</div></div>
+   <div class="tip">Болашақта платформаға нақты ауа сапасы API, оқытылған қоқыс тану моделі, қайта өңдеу пункттерінің картасы және Telegram-бот қосылады.</div>
+  </section>
+ </div>
 </main>
-
-<footer>
-  Eco-AI © 2026 | Artificial Intelligence for a Cleaner Almaty
-</footer>
-
+<footer><b>Almaty Eco-AI</b> · Таза қала — ортақ жауапкершілік.<br><span>Оқу жобасының демонстрациялық веб-нұсқасы · 2026</span></footer>
 <script>
-const MODEL_URL =
-"https://raw.githubusercontent.com/dinislamissa-cmd/Almaty-Eco-AI/main/";
-
-let model;
-let webcam;
-let cameraActive = false;
-let animationId;
-
-async function loadModel() {
-  try {
-    document.getElementById("status").textContent =
-      "Загружаем искусственный интеллект...";
-
-    model = await tmImage.load(
-      MODEL_URL + "model.json",
-      MODEL_URL + "metadata.json"
-    );
-
-    document.getElementById("status").textContent =
-      "Модель Eco-AI успешно загружена!";
-
-  } catch (error) {
-    console.error(error);
-    document.getElementById("status").textContent =
-      "Ошибка загрузки модели. Проверь файлы GitHub.";
-  }
-}
-
-async function startCamera() {
-  if (!model) {
-    alert("Подожди, пока загрузится модель.");
-    return;
-  }
-
-  try {
-    webcam = new tmImage.Webcam(320, 320, true);
-
-    await webcam.setup();
-    await webcam.play();
-
-    document.getElementById("webcam-container").innerHTML = "";
-    document.getElementById("webcam-container")
-      .appendChild(webcam.canvas);
-
-    document.getElementById("uploaded-image").style.display = "none";
-
-    cameraActive = true;
-    predictCamera();
-
-    document.getElementById("status").textContent =
-      "Камера работает. Покажи отходы!";
-
-  } catch (error) {
-    console.error(error);
-    alert("Не удалось включить камеру. Разреши доступ к камере.");
-  }
-}
-
-async function predictCamera() {
-  if (!cameraActive) return;
-
-  webcam.update();
-
-  await predict(webcam.canvas);
-
-  if (cameraActive) {
-    animationId = requestAnimationFrame(predictCamera);
-  }
-}
-
-function stopCamera() {
-  cameraActive = false;
-  cancelAnimationFrame(animationId);
-
-  if (webcam) webcam.stop();
-
-  document.getElementById("status").textContent =
-    "Камера остановлена.";
-}
-
-async function uploadImage(event) {
-  const file = event.target.files[0];
-  if (!file || !model) return;
-
-  stopCamera();
-
-  const image = document.getElementById("uploaded-image");
-  image.src = URL.createObjectURL(file);
-  image.style.display = "block";
-
-  document.getElementById("webcam-container").innerHTML = "";
-
-  image.onload = async () => {
-    await predict(image);
-    URL.revokeObjectURL(image.src);
-  };
-
-  document.getElementById("status").textContent =
-    "Анализируем фотографию...";
-}
-
-async function predict(image) {
-  try {
-    const predictions = await model.predict(image);
-
-    predictions.sort((a, b) => b.probability - a.probability);
-
-    const best = predictions[0];
-
-    document.getElementById("prediction").textContent =
-      best.className + " — " +
-      (best.probability * 100).toFixed(1) + "%";
-
-    let html = "";
-
-    predictions.forEach(item => {
-      const percent = (item.probability * 100).toFixed(1);
-
-      html += `
-        <div class="result">
-          <strong>${item.className}</strong>
-          <span style="float:right">${percent}%</span>
-          <div class="bar">
-            <div class="fill" style="width:${percent}%"></div>
-          </div>
-        </div>
-      `;
-    });
-
-    document.getElementById("results").innerHTML = html;
-
-    document.getElementById("status").textContent =
-      "Анализ завершён!";
-
-  } catch (error) {
-    console.error(error);
-    document.getElementById("status").textContent =
-      "Ошибка распознавания.";
-  }
-}
-
-loadModel();
+const airSamples={"Бостандық":42,"Алмалы":58,"Медеу":29,"Әуезов":64,"Наурызбай":35,"Түрксіб":71,"Жетісу":55,"Алатау":48};
+function updateAir(){const d=document.getElementById('district').value;const n=airSamples[d];document.getElementById('aqi').textContent=n;document.getElementById('aqiBar').style.width=Math.min(n,100)+'%';let t=n<50?'Жақсы':n<75?'Қанағаттанарлық':'Нашар';document.getElementById('aqiText').textContent=t;document.getElementById('airTip').textContent=n<50?'Ауа сапасы жақсы деңгейде. Ашық ауада серуендеуге болады.':n<75?'Ауа сапасы орташа деңгейде. Сезімтал адамдар ұзақ әрі қарқынды жаттығуды шектегені дұрыс.':'Ауа сапасы нашарлауы мүмкін. Ашық ауадағы белсенділікті азайтып, ресми AQI деректерін тексеріңіз.'}
+document.getElementById('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=document.getElementById('preview');im.src=URL.createObjectURL(f);im.style.display='block';document.getElementById('wasteResult').style.display='none'});
+function classify(){const f=document.getElementById('photo').files[0];const r=document.getElementById('wasteResult');if(!f){r.style.display='block';r.innerHTML='Алдымен сурет таңдаңыз.';return}const types=[['Қағаз','🟦','Қағазды таза әрі құрғақ күйде бөлек жинаңыз.'],['Пластик','🟨','Пластик ыдысты босатып, мүмкін болса шайып, бөлек өткізіңіз.'],['Шыны','🟩','Шыныны сындырмай, арнайы контейнерге салыңыз.'],['Металл','⬜','Металл банкаларды босатып, қайта өңдеуге өткізіңіз.'],['Органика','🟫','Органикалық қалдықтарды компост жасауға пайдалануға болады.']];const v=types[Math.floor(Math.random()*types.length)];r.style.display='block';r.innerHTML='<strong>'+v[1]+' Демо-нәтиже: '+v[0]+'</strong><br>'+v[2]+'<br><small>Бұл нәтиже кездейсоқ демонстрация; суретті AI моделі талдаған жоқ.</small>'}
+function resetPhoto(){document.getElementById('photo').value='';document.getElementById('preview').style.display='none';document.getElementById('wasteResult').style.display='none'}
+function answer(q){const s=q.toLowerCase();if(s.includes('пластик'))return 'Пластикті бөлек жинаңыз. Ыдысты босатып, шайып, қақпағын ажыратып сұрыптау пунктіне өткізіңіз.';if(s.includes('қағаз')||s.includes('картон'))return 'Қағаз бен картон таза және құрғақ болуы керек. Майланған немесе қатты ластанған қағаз қайта өңдеуге жарамауы мүмкін.';if(s.includes('шыны'))return 'Шыны бөтелкелер мен банкаларды бөлек жинаңыз. Сынған шыныны қауіпсіз орап, контейнерге абайлап салыңыз.';if(s.includes('су'))return 'Тісті тазалағанда кранды жабыңыз, ақаулы кранды жөндеңіз және су үнемдейтін құрылғыларды қолданыңыз.';if(s.includes('ауа')||s.includes('pm'))return 'Ауа сапасын бағалау үшін PM2.5 және PM10 көрсеткіштерін тексеріңіз. Ластану жоғары болса, сырттағы қарқынды белсенділікті азайтыңыз.';if(s.includes('көлік'))return 'Мүмкін болса жаяу жүруді, велосипедті немесе қоғамдық көлікті таңдаңыз. Бір бағытқа бірге бару да шығарындыларды азайтады.';return 'Экологиялық әдеттерден бастаңыз: қалдықты сұрыптаңыз, суды және электр қуатын үнемдеңіз, бір рет қолданылатын заттарды азайтыңыз. Нақтырақ сұрақ қойсаңыз, көмектесемін.'}
+function sendMessage(e){e.preventDefault();const inp=document.getElementById('question');const q=inp.value.trim();if(!q)return;const c=document.getElementById('chat');const u=document.createElement('div');u.className='bubble user';u.textContent=q;c.appendChild(u);const b=document.createElement('div');b.className='bubble bot';b.textContent=answer(q);c.appendChild(b);inp.value='';c.scrollTop=c.scrollHeight}
 </script>
-
-</body>
-</html>
+</body></html>
