@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eco-AI | Smart Waste Detection</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101b18;
+  color: white;
+  text-align: center;
+}
+
+header {
+  padding: 25px;
+  background: #172b22;
+  border-bottom: 1px solid #31523e;
+}
+
+h1 { color: #52df8b; margin: 0; }
+header p { color: #b5c9bb; }
+
+main {
+  max-width: 700px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.panel {
+  background: #1b2b24;
+  padding: 25px;
+  border-radius: 18px;
+  margin-bottom: 20px;
+}
+
+button, .upload {
+  display: inline-block;
+  background: #32c875;
+  color: #092016;
+  border: none;
+  padding: 13px 22px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 7px;
+}
+
+button:hover, .upload:hover { background: #65e69b; }
+
+#webcam-container canvas {
+  max-width: 100%;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+#uploaded-image {
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 12px;
+  margin-top: 15px;
+  display: none;
+}
+
+#status { color: #9be8b8; }
+
+.result {
+  text-align: left;
+  margin: 15px 0;
+}
+
+.bar {
+  height: 12px;
+  background: #35473d;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 7px;
+}
+
+.fill {
+  height: 100%;
+  background: #40d887;
+  width: 0%;
+  transition: width .3s;
+}
+
+#prediction {
+  color: #52df8b;
+  font-size: 27px;
+  font-weight: bold;
+}
+
+footer {
+  padding: 25px;
+  color: #9aafa2;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🌱 Eco-AI</h1>
+  <p>Smart Waste Classification System</p>
+</header>
+
+<main>
+
+  <div class="panel">
+    <h2>♻️ Распознавание отходов</h2>
+    <p>Выбери способ распознавания мусора</p>
+
+    <button onclick="startCamera()">📷 Включить камеру</button>
+    <button onclick="stopCamera()">Остановить камеру</button>
+
+    <br>
+
+    <label class="upload">
+      📁 Загрузить фотографию
+      <input type="file" accept="image/*" id="file-input"
+      hidden onchange="uploadImage(event)">
+    </label>
+
+    <div id="webcam-container"></div>
+    <img id="uploaded-image">
+
+    <p id="status">Загрузка модели...</p>
+  </div>
+
+  <div class="panel">
+    <h2>Результат анализа</h2>
+    <p id="prediction">Ожидание изображения</p>
+    <div id="results"></div>
+  </div>
+
+</main>
+
+<footer>
+  Eco-AI © 2026 | Artificial Intelligence for a Cleaner Almaty
+</footer>
+
+<script>
+const MODEL_URL =
+"https://raw.githubusercontent.com/dinislamissa-cmd/Almaty-Eco-AI/main/";
+
+let model;
+let webcam;
+let cameraActive = false;
+let animationId;
+
+async function loadModel() {
+  try {
+    document.getElementById("status").textContent =
+      "Загружаем искусственный интеллект...";
+
+    model = await tmImage.load(
+      MODEL_URL + "model.json",
+      MODEL_URL + "metadata.json"
+    );
+
+    document.getElementById("status").textContent =
+      "Модель Eco-AI успешно загружена!";
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById("status").textContent =
+      "Ошибка загрузки модели. Проверь файлы GitHub.";
+  }
+}
+
+async function startCamera() {
+  if (!model) {
+    alert("Подожди, пока загрузится модель.");
+    return;
+  }
+
+  try {
+    webcam = new tmImage.Webcam(320, 320, true);
+
+    await webcam.setup();
+    await webcam.play();
+
+    document.getElementById("webcam-container").innerHTML = "";
+    document.getElementById("webcam-container")
+      .appendChild(webcam.canvas);
+
+    document.getElementById("uploaded-image").style.display = "none";
+
+    cameraActive = true;
+    predictCamera();
+
+    document.getElementById("status").textContent =
+      "Камера работает. Покажи отходы!";
+
+  } catch (error) {
+    console.error(error);
+    alert("Не удалось включить камеру. Разреши доступ к камере.");
+  }
+}
+
+async function predictCamera() {
+  if (!cameraActive) return;
+
+  webcam.update();
+
+  await predict(webcam.canvas);
+
+  if (cameraActive) {
+    animationId = requestAnimationFrame(predictCamera);
+  }
+}
+
+function stopCamera() {
+  cameraActive = false;
+  cancelAnimationFrame(animationId);
+
+  if (webcam) webcam.stop();
+
+  document.getElementById("status").textContent =
+    "Камера остановлена.";
+}
+
+async function uploadImage(event) {
+  const file = event.target.files[0];
+  if (!file || !model) return;
+
+  stopCamera();
+
+  const image = document.getElementById("uploaded-image");
+  image.src = URL.createObjectURL(file);
+  image.style.display = "block";
+
+  document.getElementById("webcam-container").innerHTML = "";
+
+  image.onload = async () => {
+    await predict(image);
+    URL.revokeObjectURL(image.src);
+  };
+
+  document.getElementById("status").textContent =
+    "Анализируем фотографию...";
+}
+
+async function predict(image) {
+  try {
+    const predictions = await model.predict(image);
+
+    predictions.sort((a, b) => b.probability - a.probability);
+
+    const best = predictions[0];
+
+    document.getElementById("prediction").textContent =
+      best.className + " — " +
+      (best.probability * 100).toFixed(1) + "%";
+
+    let html = "";
+
+    predictions.forEach(item => {
+      const percent = (item.probability * 100).toFixed(1);
+
+      html += `
+        <div class="result">
+          <strong>${item.className}</strong>
+          <span style="float:right">${percent}%</span>
+          <div class="bar">
+            <div class="fill" style="width:${percent}%"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    document.getElementById("results").innerHTML = html;
+
+    document.getElementById("status").textContent =
+      "Анализ завершён!";
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById("status").textContent =
+      "Ошибка распознавания.";
+  }
+}
+
+loadModel();
+</script>
+
+</body>
+</html>
